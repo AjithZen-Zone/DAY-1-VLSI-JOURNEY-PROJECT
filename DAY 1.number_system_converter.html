@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Number System Converter — VLSI Mini Project</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;600;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ═══════════════════════════════ VARIABLES ═══════════════════════════════ */
+:root {
+  --bg:        #060a0f;
+  --bg2:       #0c1018;
+  --bg3:       #111822;
+  --panel:     #0d1520;
+  --border:    #162030;
+  --border2:   #1e2f45;
+  --green:     #00ff88;
+  --green2:    #00cc6a;
+  --green-dim: rgba(0,255,136,0.12);
+  --green-glow:rgba(0,255,136,0.25);
+  --amber:     #ffb020;
+  --amber-dim: rgba(255,176,32,0.12);
+  --blue:      #38bdf8;
+  --blue-dim:  rgba(56,189,248,0.12);
+  --red:       #ff4560;
+  --text:      #c8d8e8;
+  --muted:     #4a6070;
+  --bright:    #e8f4ff;
+  --scan:      rgba(0,255,136,0.015);
+}
+[data-theme="light"] {
+  --bg:        #f0f5ff;
+  --bg2:       #e4ecf8;
+  --bg3:       #ffffff;
+  --panel:     #ffffff;
+  --border:    #d0ddef;
+  --border2:   #b8ccdf;
+  --green:     #008844;
+  --green2:    #006633;
+  --green-dim: rgba(0,136,68,0.08);
+  --green-glow:rgba(0,136,68,0.2);
+  --amber:     #c07800;
+  --amber-dim: rgba(192,120,0,0.08);
+  --blue:      #0077bb;
+  --blue-dim:  rgba(0,119,187,0.08);
+  --red:       #cc2244;
+  --text:      #1a2a3a;
+  --muted:     #7a90a4;
+  --bright:    #0a1420;
+  --scan:      transparent;
+}
+
+/* ═══════════════════════════════ RESET ═══════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+  min-height: 100vh;
+  transition: background .4s, color .4s;
+  position: relative;
+}
+
+/* Scanline overlay */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg, var(--scan) 0px, var(--scan) 1px, transparent 1px, transparent 3px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* Noise texture */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  opacity: 0.4;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ═══════════════════════════════ NAV ═══════════════════════════════════ */
+nav {
+  position: sticky; top: 0; z-index: 200;
+  background: rgba(6,10,15,0.92);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2rem;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+[data-theme="light"] nav { background: rgba(240,245,255,0.92); }
+
+.nav-logo {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--green);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.nav-logo-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  animation: blink 1.4s ease-in-out infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+.nav-right { display:flex; align-items:center; gap:1rem; }
+.nav-links { display:flex; gap:1.2rem; list-style:none; }
+.nav-links a {
+  font-size:0.75rem; color:var(--muted); text-decoration:none;
+  font-family:'Share Tech Mono',monospace; letter-spacing:0.06em;
+  transition: color .2s;
+}
+.nav-links a:hover { color: var(--green); }
+
+#themeToggle {
+  background: var(--panel); border: 1px solid var(--border2);
+  color: var(--text); width:34px; height:34px; border-radius:8px;
+  cursor:pointer; font-size:0.9rem; display:flex; align-items:center; justify-content:center;
+  transition: border-color .2s, box-shadow .2s;
+}
+#themeToggle:hover { border-color: var(--green); box-shadow: 0 0 10px var(--green-glow); }
+
+/* ═══════════════════════════════ LAYOUT ═══════════════════════════════ */
+section { position:relative; z-index:1; }
+.container { max-width:1080px; margin:0 auto; padding:0 1.5rem; }
+
+.sec-tag {
+  font-family:'Share Tech Mono',monospace;
+  font-size:0.72rem; color:var(--green);
+  letter-spacing:0.18em; text-transform:uppercase;
+  margin-bottom:0.5rem;
+  display:flex; align-items:center; gap:0.6rem;
+}
+.sec-tag::before {
+  content:''; width:24px; height:1px; background:var(--green);
+  box-shadow: 0 0 6px var(--green);
+}
+.sec-title {
+  font-family:'Orbitron',monospace;
+  font-size:clamp(1.5rem, 3.5vw, 2.2rem);
+  font-weight:700; line-height:1.2;
+  margin-bottom:0.7rem; color:var(--bright);
+}
+.sec-sub {
+  font-size:0.95rem; color:var(--muted);
+  line-height:1.75; max-width:580px; font-weight:400;
+}
+.sec-head { margin-bottom:3rem; }
+.sec-head.center { text-align:center; }
+.sec-head.center .sec-tag { justify-content:center; }
+.sec-head.center .sec-sub { margin:0 auto; }
+
+/* ═══════════════════════════════ HERO ═══════════════════════════════════ */
+.hero {
+  min-height:92vh;
+  display:flex; align-items:center; justify-content:center;
+  text-align:center; padding:5rem 1.5rem 4rem;
+  position:relative;
+}
+
+/* Radial glow behind hero */
+.hero::before {
+  content:'';
+  position:absolute;
+  top:50%; left:50%; transform:translate(-50%,-60%);
+  width:600px; height:400px;
+  background: radial-gradient(ellipse, rgba(0,255,136,0.07) 0%, transparent 70%);
+  pointer-events:none;
+}
+
+.hero-inner { max-width:820px; }
+
+.hero-chip {
+  display:inline-flex; align-items:center; gap:0.6rem;
+  background: var(--green-dim);
+  border:1px solid rgba(0,255,136,0.25);
+  border-radius:4px;
+  padding:0.35rem 1rem;
+  font-family:'Share Tech Mono',monospace;
+  font-size:0.72rem; color:var(--green);
+  letter-spacing:0.14em; margin-bottom:2rem;
+  animation: fadeDown .8s ease both;
+}
+
+.hero h1 {
+  font-family:'Orbitron',monospace;
+  font-size:clamp(2rem,6vw,4rem);
+  font-weight:900;
+  line-height:1.05;
+  color:var(--bright);
+  margin-bottom:1.5rem;
+  animation:fadeUp .8s .2s ease both;
+}
+.hero h1 .hi { color:var(--green); text-shadow: 0 0 30px var(--green-glow); }
+
+.hero-sub {
+  font-size:1.05rem; color:var(--muted);
+  line-height:1.8; max-width:600px; margin:0 auto 2.5rem;
+  font-weight:400;
+  animation:fadeUp .8s .4s ease both;
+}
+
+/* Scrolling binary ticker */
+.bin-ticker {
+  overflow:hidden; height:28px;
+  margin:2rem auto 0; max-width:700px;
+  border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+  position:relative;
+  animation:fadeUp .8s .6s ease both;
+}
+.bin-ticker::before,.bin-ticker::after {
+  content:''; position:absolute;
+  top:0; bottom:0; width:60px; z-index:2;
+}
+.bin-ticker::before { left:0; background:linear-gradient(90deg,var(--bg),transparent); }
+.bin-ticker::after  { right:0; background:linear-gradient(-90deg,var(--bg),transparent); }
+.bin-track {
+  display:flex; gap:1.5rem; align-items:center;
+  font-family:'Share Tech Mono',monospace;
+  font-size:0.72rem; color:var(--muted);
+  white-space:nowrap;
+  animation:scrollLeft 18s linear infinite;
+  padding: 5px 0;
+}
+.bin-track span.hi { color:var(--green); opacity:0.6; }
+@keyframes scrollLeft { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+
+.hero-stats {
+  display:flex; gap:2.5rem; justify-content:center; flex-wrap:wrap;
+  margin-top:3rem;
+  animation:fadeUp .8s .7s ease both;
+}
+.h-stat { display:flex; flex-direction:column; align-items:center; gap:0.2rem; }
+.h-stat-n {
+  font-family:'Orbitron',monospace;
+  font-size:1.8rem; font-weight:700;
+  color:var(--green);
+  text-shadow: 0 0 20px var(--green-glow);
+}
+.h-stat-l { font-size:0.72rem; color:var(--muted); letter-spacing:0.1em; text-transform:uppercase; }
+
+/* ═══════════════════════════════ WHY BINARY ═══════════════════════════ */
+.why-section { padding:6rem 0; }
+.why-grid {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:1.2rem;
+}
+.why-card {
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:1.6rem;
+  position:relative; overflow:hidden;
+  transition: transform .3s, border-color .3s, box-shadow .3s;
+}
+.why-card::before {
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:2px;
+  background:linear-gradient(90deg, var(--green), transparent);
+}
+.why-card:hover {
+  transform:translateY(-4px);
+  border-color:var(--green);
+  box-shadow:0 16px 40px rgba(0,0,0,0.4), 0 0 0 1px var(--green-dim);
+}
+.why-icon {
+  font-size:1.8rem; margin-bottom:1rem; display:block;
+  filter: drop-shadow(0 0 8px var(--green-glow));
+}
+.why-card h3 {
+  font-family:'Orbitron',monospace; font-size:0.9rem; font-weight:700;
+  color:var(--bright); margin-bottom:0.7rem; letter-spacing:0.05em;
+}
+.why-card p { font-size:0.88rem; color:var(--muted); line-height:1.7; font-weight:400; }
+
+/* ═══════════════════════════════ CONVERTERS ═══════════════════════════ */
+.conv-section { padding:6rem 0; background:var(--bg2); }
+
+.conv-tabs {
+  display:flex; gap:0.5rem; flex-wrap:wrap;
+  margin-bottom:2rem;
+}
+.conv-tab {
+  background:var(--panel); border:1px solid var(--border);
+  color:var(--muted);
+  font-family:'Share Tech Mono',monospace;
+  font-size:0.75rem; padding:0.5rem 1rem;
+  border-radius:6px; cursor:pointer;
+  transition:all .2s; letter-spacing:0.08em;
+}
+.conv-tab:hover, .conv-tab.active {
+  border-color:var(--green); color:var(--green);
+  background:var(--green-dim);
+  box-shadow: 0 0 12px var(--green-glow);
+}
+
+.conv-panels { position:relative; }
+.conv-panel { display:none; }
+.conv-panel.active { display:block; }
+
+.conv-card {
+  background:var(--panel); border:1px solid var(--border2);
+  border-radius:16px; padding:2rem; max-width:700px;
+  position:relative; overflow:hidden;
+}
+.conv-card::after {
+  content:'';
+  position:absolute; bottom:0; right:0;
+  width:200px; height:200px;
+  background:radial-gradient(circle at 100% 100%, var(--green-dim), transparent 70%);
+  pointer-events:none;
+}
+
+.conv-label {
+  font-family:'Share Tech Mono',monospace;
+  font-size:0.7rem; color:var(--green);
+  letter-spacing:0.12em; text-transform:uppercase;
+  margin-bottom:0.5rem;
+}
+.conv-input-wrap { margin-bottom:1.5rem; }
+.conv-input {
+  width:100%; background:var(--bg3);
+  border:2px solid var(--border2);
+  border-radius:8px;
+  padding:0.9rem 1.2rem;
+  font-family:'Share Tech Mono',monospace;
+  font-size:1.2rem; color:var(--bright);
+  outline:none; transition:border-color .2s, box-shadow .2s;
+  letter-spacing:0.1em;
+}
+.conv-input:focus {
+  border-color:var(--green);
+  box-shadow:0 0 0 3px var(--green-dim), 0 0 20px var(--green-glow);
+}
+.conv-input::placeholder { color:var(--muted); font-size:0.95rem; letter-spacing:0; }
+.conv-input.error { border-color:var(--red); box-shadow:0 0 0 3px rgba(255,69,96,0.12); }
+
+.conv-err {
+  font-family:'Share Tech Mono',monospace;
+  font-size:0.72rem; color:var(--red);
+  margin-top:0.4rem; min-height:1rem;
+  letter-spacing:0.06em;
+}
+
+.conv-output-wrap {
+  background:var(--bg); border:1px solid var(--border2);
+  border-radius:10px; padding:1.2rem 1.5rem;
+  margin-bottom:1.5rem;
+}
+.conv-output-label {
+  font-family:'Share Tech Mono',monospace;
+  font-size:0.65rem; color:var(--muted);
+  letter-spacing:0.14em; text-transform:uppercase;
+  margin-bottom:0.4rem;
+}
+.conv-output-val {
+  font-family:'Share Tech Mono',monospace;
+  font-size:1.5rem; font-weight:400;
+  color:var(--green);
+  text-shadow:0 0 20px var(--green-glow);
+  word-break:break-all; letter-spacing:0.08em;
+  min-height:2rem;
+  transition: color .3s;
+}
+.copy-out-btn {
+  background:none; border:1px solid var(--border2);
+  color:var(--muted); font-family:'Share Tech Mono',monospace;
+  font-size:0.68rem; padding:0.3rem 0.7rem;
+  border-radius:5px; cursor:pointer;
+  transition:all .2s; letter-spacing:0.06em;
+  margin-top:0.6rem; display:inline-block;
+}
+.copy-out-btn:hover { border-color:var(--green); color:var(--green); }
+.copy-out-btn.copied { border-color:var(--blue); color:var(--blue); }
+
+/* Steps */
+.conv-steps { margin-top:1.2rem; }
+.steps-toggle {
+  background:none; border:none; color:var(--muted);
+  font-family:'Share Tech Mono',monospace; font-size:0.72rem;
+  cursor:pointer; display:flex; align-items:center; gap:0.4rem;
+  padding:0; transition:color .2s; letter-spacing:0.06em;
+}
+.steps-toggle:hover { color:var(--green); }
+.steps-toggle .arrow { transition:transform .3s; display:inline-block; }
+.steps-toggle.open .arrow { transform:rotate(90deg); }
+
+.steps-body {
+  display:none; margin-top:0.8rem;
+  background:var(--bg); border:1px solid var(--border);
+  border-radius:8px; padding:1rem 1.2rem;
+}
+.steps-body.open { display:block; }
+.step-row {
+  display:flex; gap:0.8rem; align-items:flex-start;
+  padding:0.45rem 0;
+  font-family:'Share Tech Mono',monospace;
+  font-size:0.78rem; color:var(--text);
+  border-bottom:1px solid var(--border);
+  line-height:1.5;
+}
+.step-row:last-child { border-bottom:none; }
+.step-num {
+  color:var(--green); min-width:22px;
+  font-weight:700; font-size:0.7rem;
+  padding-top:0.05rem;
+}
+
+/* ═══════════════════════════════ NUMBER SYSTEM CARDS ═══════════════════ */
+.ns-section { padding:6rem 0; }
+.ns-grid {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:1.5rem;
+}
+.ns-card {
+  background:var(--panel); border:1px solid var(--border);
+  border-radius:16px; overflow:hidden;
+  transition:transform .3s, box-shadow .3s;
+}
+.ns-card:hover { transform:translateY(-5px); box-shadow:0 20px 60px rgba(0,0,0,0.3); }
+
+.ns-card-head {
+  padding:1.4rem 1.5rem 1rem;
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:1rem;
+}
+.ns-base-badge {
+  width:52px; height:52px; border-radius:10px;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Orbitron',monospace; font-size:1.1rem; font-weight:900;
+  flex-shrink:0;
+}
+.ns-card[data-sys="dec"] .ns-base-badge { background:var(--amber-dim); color:var(--amber); border:1px solid rgba(255,176,32,0.25); }
+.ns-card[data-sys="bin"] .ns-base-badge { background:var(--green-dim); color:var(--green); border:1px solid rgba(0,255,136,0.25); }
+.ns-card[data-sys="hex"] .ns-base-badge { background:var(--blue-dim);  color:var(--blue);  border:1px solid rgba(56,189,248,0.25); }
+
+.ns-card[data-sys="dec"] { --accent:var(--amber); }
+.ns-card[data-sys="bin"] { --accent:var(--green); }
+.ns-card[data-sys="hex"] { --accent:var(--blue);  }
+.ns-card::before {
+  content:''; display:block; height:3px;
+  background:linear-gradient(90deg, var(--accent), transparent);
+}
+
+.ns-name { font-family:'Orbitron',monospace; font-size:1rem; font-weight:700; color:var(--bright); }
+.ns-base-label { font-size:0.78rem; color:var(--muted); margin-top:0.1rem; }
+
+.ns-body { padding:1.2rem 1.5rem 1.5rem; }
+.ns-def { font-size:0.88rem; color:var(--muted); line-height:1.7; margin-bottom:1rem; font-weight:400; }
+
+.ns-meta {
+  display:grid; grid-template-columns:1fr 1fr; gap:0.6rem;
+  margin-bottom:1rem;
+}
+.ns-meta-item {
+  background:var(--bg); border:1px solid var(--border);
+  border-radius:7px; padding:0.5rem 0.7rem;
+}
+.ns-meta-key { font-size:0.62rem; color:var(--muted); font-family:'Share Tech Mono',monospace; letter-spacing:0.1em; text-transform:uppercase; margin-bottom:0.2rem; }
+.ns-meta-val { font-size:0.85rem; color:var(--accent,var(--green)); font-family:'Share Tech Mono',monospace; font-weight:700; }
+
+.ns-digits {
+  display:flex; flex-wrap:wrap; gap:0.3rem; margin-top:0.8rem;
+}
+.ns-digit {
+  padding:0.2rem 0.5rem; border-radius:4px;
+  font-family:'Share Tech Mono',monospace; font-size:0.75rem;
+  background:var(--bg); border:1px solid var(--border);
+  color:var(--muted);
+}
+.ns-digit.active { background:var(--accent,var(--green)); color:var(--bg); border-color:transparent; font-weight:700; }
+
+/* ═══════════════════════════════ BIT VISUALIZER ═══════════════════════ */
+.viz-section { padding:6rem 0; background:var(--bg2); }
+
+.viz-card {
+  background:var(--panel); border:1px solid var(--border2);
+  border-radius:20px; padding:2.5rem; max-width:720px; margin:0 auto;
+}
+
+.viz-input-row {
+  display:flex; gap:1rem; align-items:center;
+  margin-bottom:2rem; flex-wrap:wrap;
+}
+.viz-input {
+  flex:1; min-width:160px;
+  background:var(--bg); border:2px solid var(--border2);
+  border-radius:8px; padding:0.75rem 1.2rem;
+  font-family:'Share Tech Mono',monospace;
+  font-size:1.4rem; color:var(--bright); outline:none;
+  transition:border-color .2s, box-shadow .2s;
+  letter-spacing:0.1em;
+}
+.viz-input:focus {
+  border-color:var(--green);
+  box-shadow:0 0 0 3px var(--green-dim);
+}
+.viz-label { font-family:'Share Tech Mono',monospace; font-size:0.75rem; color:var(--muted); letter-spacing:0.1em; }
+
+/* Bits display */
+.bits-container {
+  display:flex; flex-wrap:wrap; gap:0.5rem;
+  justify-content:center; margin:1.5rem 0;
+  min-height:70px; align-items:center;
+}
+.bit-box {
+  display:flex; flex-direction:column; align-items:center;
+  gap:0.3rem;
+}
+.bit-cell {
+  width:52px; height:52px; border-radius:8px;
+  border:2px solid var(--border2);
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Orbitron',monospace; font-size:1.2rem; font-weight:700;
+  transition:all .3s; color:var(--muted);
+  background:var(--bg);
+  position:relative;
+}
+.bit-cell.on {
+  border-color:var(--green);
+  background:var(--green-dim);
+  color:var(--green);
+  box-shadow:0 0 20px var(--green-glow), inset 0 0 12px rgba(0,255,136,0.08);
+  animation:bitOn .3s ease;
+}
+@keyframes bitOn {
+  0% { transform:scale(0.85); }
+  60%{ transform:scale(1.08); }
+  100%{ transform:scale(1); }
+}
+.bit-pos {
+  font-family:'Share Tech Mono',monospace;
+  font-size:0.6rem; color:var(--muted); text-align:center;
+}
+.bit-power {
+  font-size:0.55rem; color:var(--green); opacity:0.7;
+}
+
+.bits-eq {
+  text-align:center; margin-top:1.2rem;
+  font-family:'Share Tech Mono',monospace;
+  font-size:0.9rem; color:var(--muted);
+}
+.bits-eq .num-highlight { color:var(--green); font-size:1.2rem; font-weight:700; text-shadow:0 0 16px var(--green-glow); }
+
+/* Bit grouping */
+.bit-groups {
+  display:flex; gap:1rem; flex-wrap:wrap;
+  justify-content:center; margin-top:1.5rem;
+  padding-top:1.2rem; border-top:1px solid var(--border);
+}
+.bit-group-item {
+  background:var(--bg); border:1px solid var(--border);
+  border-radius:8px; padding:0.5rem 0.8rem; text-align:center;
+}
+.bit-group-label { font-size:0.62rem; color:var(--muted); font-family:'Share Tech Mono',monospace; text-transform:uppercase; letter-spacing:0.1em; }
+.bit-group-val { font-family:'Share Tech Mono',monospace; font-size:0.9rem; margin-top:0.2rem; }
+.bit-group-val.grn { color:var(--green); }
+.bit-group-val.amb { color:var(--amber); }
+.bit-group-val.blu { color:var(--blue); }
+
+/* ═══════════════════════════════ VLSI CONNECTION ═══════════════════════ */
+.vlsi-section { padding:6rem 0; }
+.vlsi-grid {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  gap:1rem;
+}
+.vlsi-card {
+  background:var(--panel); border:1px solid var(--border);
+  border-radius:12px; padding:1.5rem;
+  text-align:center;
+  transition:transform .3s, border-color .3s, box-shadow .3s;
+  cursor:default;
+}
+.vlsi-card:hover {
+  transform:translateY(-4px);
+  border-color:var(--green);
+  box-shadow:0 12px 30px rgba(0,0,0,0.3);
+}
+.vlsi-icon {
+  font-size:2rem; margin-bottom:0.8rem; display:block;
+}
+.vlsi-card h3 {
+  font-family:'Orbitron',monospace; font-size:0.78rem; font-weight:700;
+  color:var(--bright); margin-bottom:0.6rem; letter-spacing:0.05em;
+}
+.vlsi-card p { font-size:0.82rem; color:var(--muted); line-height:1.65; font-weight:400; }
+
+.vlsi-code-row {
+  display:flex; gap:1rem; flex-wrap:wrap; margin-top:3rem;
+}
+.vlsi-code-box {
+  flex:1; min-width:260px;
+  background:var(--bg); border:1px solid var(--border2);
+  border-radius:12px; overflow:hidden;
+}
+.vlsi-code-head {
+  background:rgba(0,255,136,0.05); border-bottom:1px solid var(--border);
+  padding:0.6rem 1rem;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.vlsi-code-title {
+  font-family:'Share Tech Mono',monospace; font-size:0.72rem;
+  color:var(--green); letter-spacing:0.08em;
+}
+.vlsi-code-pre {
+  padding:1rem 1.2rem;
+  font-family:'Share Tech Mono',monospace;
+  font-size:0.78rem; line-height:1.75;
+  color:var(--text);
+}
+.kw  { color:#a78bfa; }
+.mod { color:var(--green); }
+.io  { color:var(--amber); }
+.op  { color:var(--blue); }
+.cm  { color:var(--muted); font-style:italic; }
+.num { color:#fb923c; }
+
+/* ═══════════════════════════════ OUTCOMES ═══════════════════════════════ */
+.out-section { padding:6rem 0; background:var(--bg2); }
+.out-grid {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+  gap:1rem;
+}
+.out-card {
+  background:var(--panel); border:1px solid var(--border);
+  border-radius:14px; padding:1.5rem;
+  display:flex; gap:1rem;
+  transition:transform .3s, border-color .3s;
+}
+.out-card:hover { transform:translateY(-3px); border-color:var(--green); }
+.out-num {
+  font-family:'Orbitron',monospace; font-size:1.6rem; font-weight:900;
+  color:var(--green-dim); line-height:1; min-width:36px;
+  text-shadow:0 0 20px var(--green-glow);
+  color:rgba(0,255,136,0.2);
+}
+.out-body h4 { font-size:0.92rem; font-weight:600; margin-bottom:0.35rem; color:var(--bright); }
+.out-body p  { font-size:0.83rem; color:var(--muted); line-height:1.65; font-weight:400; }
+
+/* ═══════════════════════════════ FOOTER ═══════════════════════════════ */
+footer {
+  border-top:1px solid var(--border);
+  padding:2rem 1.5rem; text-align:center;
+  font-family:'Share Tech Mono',monospace; font-size:0.72rem; color:var(--muted);
+}
+footer span { color:var(--green); }
+
+/* ═══════════════════════════════ ANIMATIONS ═══════════════════════════ */
+@keyframes fadeUp   { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+@keyframes fadeDown { from{opacity:0;transform:translateY(-12px)} to{opacity:1;transform:translateY(0)} }
+
+.reveal { opacity:0; transform:translateY(28px); transition:opacity .7s ease, transform .7s ease; }
+.reveal.visible { opacity:1; transform:translateY(0); }
+
+/* ═══════════════════════════════ RESPONSIVE ═══════════════════════════ */
+@media(max-width:680px){
+  .nav-links { display:none; }
+  .hero h1 { font-size:1.9rem; }
+  .viz-input-row { flex-direction:column; }
+  .bit-cell { width:40px; height:40px; font-size:1rem; }
+  .vlsi-code-row { flex-direction:column; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ NAV ═══ -->
+<nav>
+  <div class="nav-logo">
+    <div class="nav-logo-dot"></div>
+    VLSI · NUM·SYS
+  </div>
+  <div class="nav-right">
+    <ul class="nav-links">
+      <li><a href="#why">Why Binary</a></li>
+      <li><a href="#convert">Convert</a></li>
+      <li><a href="#visualize">Visualize</a></li>
+      <li><a href="#vlsi">VLSI</a></li>
+      <li><a href="#outcomes">Outcomes</a></li>
+    </ul>
+    <button id="themeToggle" title="Toggle theme">🌙</button>
+  </div>
+</nav>
+
+<!-- ═══ HERO ═══ -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-chip">⚡ VLSI Mini Project &nbsp;·&nbsp; Number Systems</div>
+    <h1>Number System<br><span class="hi">Converter</span></h1>
+    <p class="hero-sub">
+      Every transistor in a chip speaks only two words: <strong style="color:var(--green)">0</strong> and <strong style="color:var(--green)">1</strong>.
+      Understanding how Decimal, Binary, and Hexadecimal relate to each other is the very first step into the world of Digital Electronics and VLSI design.
+    </p>
+
+    <!-- Binary ticker -->
+    <div class="bin-ticker">
+      <div class="bin-track" id="binTrack">
+        <span>1010 1111 0011 1100</span><span class="hi">= 0xAF3C</span>
+        <span>0000 1101</span><span class="hi">= 13</span>
+        <span>1111 1111</span><span class="hi">= 255 = 0xFF</span>
+        <span>0100 0010</span><span class="hi">= 66 = 0x42</span>
+        <span>1000 0000</span><span class="hi">= 128 = 0x80</span>
+        <span>0011 0101</span><span class="hi">= 53 = 0x35</span>
+        <!-- duplicate for seamless scroll -->
+        <span>1010 1111 0011 1100</span><span class="hi">= 0xAF3C</span>
+        <span>0000 1101</span><span class="hi">= 13</span>
+        <span>1111 1111</span><span class="hi">= 255 = 0xFF</span>
+        <span>0100 0010</span><span class="hi">= 66 = 0x42</span>
+        <span>1000 0000</span><span class="hi">= 128 = 0x80</span>
+        <span>0011 0101</span><span class="hi">= 53 = 0x35</span>
+      </div>
+    </div>
+
+    <div class="hero-stats">
+      <div class="h-stat"><div class="h-stat-n">4</div><div class="h-stat-l">Converters</div></div>
+      <div class="h-stat"><div class="h-stat-n">3</div><div class="h-stat-l">Number Systems</div></div>
+      <div class="h-stat"><div class="h-stat-n">∞</div><div class="h-stat-l">Combinations</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ WHY BINARY ═══ -->
+<section class="why-section" id="why">
+  <div class="container">
+    <div class="sec-head reveal">
+      <div class="sec-tag">01 — Foundation</div>
+      <h2 class="sec-title">Why Computers Use Binary</h2>
+      <p class="sec-sub">Before writing code, understand the physics. There's a beautiful reason chips think in 0s and 1s.</p>
+    </div>
+    <div class="why-grid">
+      <div class="why-card reveal">
+        <span class="why-icon">⚡</span>
+        <h3>TRANSISTORS = SWITCHES</h3>
+        <p>A transistor is a tiny electronic switch. It's either <strong>ON</strong> (voltage = 1) or <strong>OFF</strong> (no voltage = 0). A modern CPU has over 10 billion of these switches — and they can only be in two states.</p>
+      </div>
+      <div class="why-card reveal">
+        <span class="why-icon">🔢</span>
+        <h3>WHY NOT DECIMAL?</h3>
+        <p>Representing 10 voltage levels reliably in a circuit is extremely hard — noise corrupts them. But distinguishing "high voltage" from "low voltage" (just 2 states) is simple, fast, and noise-resistant. Binary wins by physics.</p>
+      </div>
+      <div class="why-card reveal">
+        <span class="why-icon">🧩</span>
+        <h3>BINARY IN CIRCUITS</h3>
+        <p>Logic gates (AND, OR, NOT) manipulate binary bits. Combine millions of gates and you get ALUs, registers, memory — all built from the same simple 0/1 logic that you can now describe in Verilog.</p>
+      </div>
+      <div class="why-card reveal">
+        <span class="why-icon">🔶</span>
+        <h3>WHY HEX EXISTS</h3>
+        <p>Binary strings get very long, very fast. <code style="color:var(--green);font-family:'Share Tech Mono',monospace">11111111</code> is hard to read but <code style="color:var(--amber);font-family:'Share Tech Mono',monospace">0xFF</code> is compact and clear. Hex is just a human-friendly shorthand for groups of 4 bits.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ CONVERTERS ═══ -->
+<section class="conv-section" id="convert">
+  <div class="container">
+    <div class="sec-head reveal">
+      <div class="sec-tag">02 — Interactive</div>
+      <h2 class="sec-title">Number System Converter</h2>
+      <p class="sec-sub">Select a conversion type, type your number, and see the result instantly — with step-by-step explanation.</p>
+    </div>
+
+    <div class="conv-tabs reveal">
+      <button class="conv-tab active" onclick="switchConv('d2b',this)">DEC → BIN</button>
+      <button class="conv-tab" onclick="switchConv('b2d',this)">BIN → DEC</button>
+      <button class="conv-tab" onclick="switchConv('d2h',this)">DEC → HEX</button>
+      <button class="conv-tab" onclick="switchConv('h2d',this)">HEX → DEC</button>
+    </div>
+
+    <div class="conv-panels reveal">
+
+      <!-- DEC → BIN -->
+      <div class="conv-panel active" id="panel-d2b">
+        <div class="conv-card">
+          <div class="conv-input-wrap">
+            <div class="conv-label">Enter Decimal Number</div>
+            <input class="conv-input" type="text" id="in-d2b" placeholder="e.g.  42" oninput="convert('d2b')" maxlength="10">
+            <div class="conv-err" id="err-d2b"></div>
+          </div>
+          <div class="conv-output-wrap">
+            <div class="conv-output-label">Binary Result</div>
+            <div class="conv-output-val" id="out-d2b">—</div>
+            <button class="copy-out-btn" onclick="copyOut('out-d2b',this)">⎘ Copy</button>
+          </div>
+          <div class="conv-steps">
+            <button class="steps-toggle" onclick="toggleSteps(this)">
+              <span class="arrow">▶</span> Show step-by-step
+            </button>
+            <div class="steps-body" id="steps-d2b"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BIN → DEC -->
+      <div class="conv-panel" id="panel-b2d">
+        <div class="conv-card">
+          <div class="conv-input-wrap">
+            <div class="conv-label">Enter Binary Number</div>
+            <input class="conv-input" type="text" id="in-b2d" placeholder="e.g.  101010" oninput="convert('b2d')" maxlength="16">
+            <div class="conv-err" id="err-b2d"></div>
+          </div>
+          <div class="conv-output-wrap">
+            <div class="conv-output-label">Decimal Result</div>
+            <div class="conv-output-val" id="out-b2d">—</div>
+            <button class="copy-out-btn" onclick="copyOut('out-b2d',this)">⎘ Copy</button>
+          </div>
+          <div class="conv-steps">
+            <button class="steps-toggle" onclick="toggleSteps(this)">
+              <span class="arrow">▶</span> Show step-by-step
+            </button>
+            <div class="steps-body" id="steps-b2d"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DEC → HEX -->
+      <div class="conv-panel" id="panel-d2h">
+        <div class="conv-card">
+          <div class="conv-input-wrap">
+            <div class="conv-label">Enter Decimal Number</div>
+            <input class="conv-input" type="text" id="in-d2h" placeholder="e.g.  255" oninput="convert('d2h')" maxlength="10">
+            <div class="conv-err" id="err-d2h"></div>
+          </div>
+          <div class="conv-output-wrap">
+            <div class="conv-output-label">Hexadecimal Result</div>
+            <div class="conv-output-val" id="out-d2h">—</div>
+            <button class="copy-out-btn" onclick="copyOut('out-d2h',this)">⎘ Copy</button>
+          </div>
+          <div class="conv-steps">
+            <button class="steps-toggle" onclick="toggleSteps(this)">
+              <span class="arrow">▶</span> Show step-by-step
+            </button>
+            <div class="steps-body" id="steps-d2h"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- HEX → DEC -->
+      <div class="conv-panel" id="panel-h2d">
+        <div class="conv-card">
+          <div class="conv-input-wrap">
+            <div class="conv-label">Enter Hexadecimal Number</div>
+            <input class="conv-input" type="text" id="in-h2d" placeholder="e.g.  FF or 0xFF" oninput="convert('h2d')" maxlength="10">
+            <div class="conv-err" id="err-h2d"></div>
+          </div>
+          <div class="conv-output-wrap">
+            <div class="conv-output-label">Decimal Result</div>
+            <div class="conv-output-val" id="out-h2d">—</div>
+            <button class="copy-out-btn" onclick="copyOut('out-h2d',this)">⎘ Copy</button>
+          </div>
+          <div class="conv-steps">
+            <button class="steps-toggle" onclick="toggleSteps(this)">
+              <span class="arrow">▶</span> Show step-by-step
+            </button>
+            <div class="steps-body" id="steps-h2d"></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /conv-panels -->
+  </div>
+</section>
+
+<!-- ═══ NUMBER SYSTEM CARDS ═══ -->
+<section class="ns-section" id="numsys">
+  <div class="container">
+    <div class="sec-head center reveal">
+      <div class="sec-tag">03 — Reference</div>
+      <h2 class="sec-title">The Three Number Systems</h2>
+      <p class="sec-sub">Each system has a different base — meaning a different number of unique digit symbols.</p>
+    </div>
+    <div class="ns-grid">
+
+      <div class="ns-card reveal" data-sys="dec">
+        <div class="ns-card-head">
+          <div class="ns-base-badge">10</div>
+          <div>
+            <div class="ns-name">Decimal</div>
+            <div class="ns-base-label">Base-10 · Human-friendly</div>
+          </div>
+        </div>
+        <div class="ns-body">
+          <p class="ns-def">The number system we use every day. Ten distinct digits (0–9). Every position is a power of 10. This is natural for humans but not ideal for electronic circuits.</p>
+          <div class="ns-meta">
+            <div class="ns-meta-item"><div class="ns-meta-key">Base</div><div class="ns-meta-val">10</div></div>
+            <div class="ns-meta-item"><div class="ns-meta-key">Example</div><div class="ns-meta-val">255</div></div>
+            <div class="ns-meta-item"><div class="ns-meta-key">Digits</div><div class="ns-meta-val">0 – 9</div></div>
+            <div class="ns-meta-item"><div class="ns-meta-key">VLSI Use</div><div class="ns-meta-val">User I/O</div></div>
+          </div>
+          <div class="ns-digits">
+            <span class="ns-digit active">0</span><span class="ns-digit active">1</span>
+            <span class="ns-digit active">2</span><span class="ns-digit active">3</span>
+            <span class="ns-digit active">4</span><span class="ns-digit active">5</span>
+            <span class="ns-digit active">6</span><span class="ns-digit active">7</span>
+            <span class="ns-digit active">8</span><span class="ns-digit active">9</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ns-card reveal" data-sys="bin">
+        <div class="ns-card-head">
+          <div class="ns-base-badge">2</div>
+          <div>
+            <div class="ns-name">Binary</div>
+            <div class="ns-base-label">Base-2 · Circuit language</div>
+          </div>
+        </div>
+        <div class="ns-body">
+          <p class="ns-def">The native language of digital electronics. Only two digits — 0 (OFF) and 1 (ON). Every bit directly maps to a transistor state. All data in computers is ultimately binary.</p>
+          <div class="ns-meta">
+            <div class="ns-meta-item"><div class="ns-meta-key">Base</div><div class="ns-meta-val">2</div></div>
+            <div class="ns-meta-item"><div class="ns-meta-key">Example</div><div class="ns-meta-val">11111111</div></div>
+            <div class="ns-meta-item"><div class="ns-meta-key">Digits</div><div class="ns-meta-val">0, 1</div></div>
+            <div class="ns-meta-item"><div class="ns-meta-key">VLSI Use</div><div class="ns-meta-val">Logic / RTL</div></div>
+          </div>
+          <div class="ns-digits">
+            <span class="ns-digit active">0</span>
+            <span class="ns-digit active">1</span>
+            <span class="ns-digit">2</span><span class="ns-digit">3</span><span class="ns-digit">4</span><span class="ns-digit">5</span><span class="ns-digit">6</span><span class="ns-digit">7</span><span class="ns-digit">8</span><span class="ns-digit">9</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ns-card reveal" data-sys="hex">
+        <div class="ns-card-head">
+          <div class="ns-base-badge">16</div>
+          <div>
+            <div class="ns-name">Hexadecimal</div>
+            <div class="ns-base-label">Base-16 · Engineer shorthand</div>
+          </div>
+        </div>
+        <div class="ns-body">
+          <p class="ns-def">16 symbols: 0–9 then A–F. One hex digit = exactly 4 binary bits (a nibble). This makes reading binary dumps, memory addresses, and register values dramatically easier.</p>
+          <div class="ns-meta">
+            <div class="ns-meta-item"><div class="ns-meta-key">Base</div><div class="ns-meta-val">16</div></div>
+            <div class="ns-meta-item"><div class="ns-meta-key">Example</div><div class="ns-meta-val">0xFF</div></div>
+            <div class="ns-meta-item"><div class="ns-meta-key">Digits</div><div class="ns-meta-val">0–9, A–F</div></div>
+            <div class="ns-meta-item"><div class="ns-meta-key">VLSI Use</div><div class="ns-meta-val">Addresses</div></div>
+          </div>
+          <div class="ns-digits">
+            <span class="ns-digit active">0</span><span class="ns-digit active">1</span><span class="ns-digit active">2</span><span class="ns-digit active">3</span>
+            <span class="ns-digit active">4</span><span class="ns-digit active">5</span><span class="ns-digit active">6</span><span class="ns-digit active">7</span>
+            <span class="ns-digit active">8</span><span class="ns-digit active">9</span>
+            <span class="ns-digit active">A</span><span class="ns-digit active">B</span><span class="ns-digit active">C</span>
+            <span class="ns-digit active">D</span><span class="ns-digit active">E</span><span class="ns-digit active">F</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══ BIT VISUALIZER ═══ -->
+<section class="viz-section" id="visualize">
+  <div class="container">
+    <div class="sec-head center reveal">
+      <div class="sec-tag">04 — Visualize</div>
+      <h2 class="sec-title">Binary Bit Visualizer</h2>
+      <p class="sec-sub">Type any decimal number and watch it light up bit by bit. Each glowing cell is a transistor set to HIGH.</p>
+    </div>
+
+    <div class="viz-card reveal">
+      <div class="viz-input-row">
+        <div>
+          <div class="viz-label">Decimal Input</div>
+          <input class="viz-input" type="text" id="vizInput" placeholder="0–255" maxlength="3" value="13" oninput="updateViz()">
+        </div>
+        <div style="font-family:'Share Tech Mono',monospace; color:var(--muted); font-size:0.8rem; padding-top:1.2rem;">
+          Range: 0 to 255 (8-bit)
+        </div>
+      </div>
+
+      <div class="bits-container" id="bitsContainer"></div>
+
+      <div class="bits-eq" id="bitsEq"></div>
+
+      <div class="bit-groups" id="bitGroups"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ VLSI CONNECTION ═══ -->
+<section class="vlsi-section" id="vlsi">
+  <div class="container">
+    <div class="sec-head reveal">
+      <div class="sec-tag">05 — Application</div>
+      <h2 class="sec-title">Number Systems in VLSI</h2>
+      <p class="sec-sub">Everything a chip does — store, compute, communicate — relies on these number representations.</p>
+    </div>
+
+    <div class="vlsi-grid">
+      <div class="vlsi-card reveal">
+        <span class="vlsi-icon">🧠</span>
+        <h3>MEMORY ADDRESSING</h3>
+        <p>RAM addresses are written in Hex. A 32-bit address like <code style="color:var(--blue);font-family:'Share Tech Mono',monospace">0xFFFF0000</code> is far cleaner than its 32-digit binary equivalent.</p>
+      </div>
+      <div class="vlsi-card reveal">
+        <span class="vlsi-icon">⚙️</span>
+        <h3>PROCESSOR REGISTERS</h3>
+        <p>CPU registers hold binary data. An 8-bit register stores one byte — values 0–255. Programmers read register dumps in Hex for quick interpretation.</p>
+      </div>
+      <div class="vlsi-card reveal">
+        <span class="vlsi-icon">➕</span>
+        <h3>ALU OPERATIONS</h3>
+        <p>Arithmetic Logic Units add, subtract, and compare binary numbers directly. Every addition you do on a computer is XOR + carry logic on binary bits.</p>
+      </div>
+      <div class="vlsi-card reveal">
+        <span class="vlsi-icon">🔌</span>
+        <h3>DIGITAL CIRCUITS</h3>
+        <p>Bus widths (4-bit, 8-bit, 32-bit) define how many binary signals travel in parallel. Hex describes bus values compactly in schematics and waveforms.</p>
+      </div>
+      <div class="vlsi-card reveal">
+        <span class="vlsi-icon">📋</span>
+        <h3>INSTRUCTION SETS</h3>
+        <p>Machine code instructions are binary patterns. Opcodes, operands, and addresses are all encoded as binary and displayed as Hex in disassemblers.</p>
+      </div>
+    </div>
+
+    <!-- Verilog code examples -->
+    <div class="vlsi-code-row">
+      <div class="vlsi-code-box reveal">
+        <div class="vlsi-code-head">
+          <span class="vlsi-code-title">register_file.v — Binary in Verilog</span>
+          <button class="copy-out-btn" onclick="copyCode(this)">⎘ Copy</button>
+        </div>
+        <div class="vlsi-code-pre"><span class="cm">// 8-bit register — stores binary data</span>
+<span class="kw">module</span> <span class="mod">register</span> (
+  <span class="io">input</span>        clk, rst,
+  <span class="io">input</span>  [<span class="num">7</span>:<span class="num">0</span>] d,     <span class="cm">// 8-bit binary input</span>
+  <span class="io">output</span> <span class="kw">reg</span> [<span class="num">7</span>:<span class="num">0</span>] q   <span class="cm">// 8-bit binary output</span>
+);
+  <span class="kw">always</span> @(<span class="op">posedge</span> clk)
+    <span class="kw">if</span> (rst) q <= <span class="num">8'b0000_0000</span>; <span class="cm">// binary literal</span>
+    <span class="kw">else</span>     q <= d;
+<span class="kw">endmodule</span></div>
+      </div>
+      <div class="vlsi-code-box reveal">
+        <div class="vlsi-code-head">
+          <span class="vlsi-code-title">memory.v — Hex addressing</span>
+          <button class="copy-out-btn" onclick="copyCode(this)">⎘ Copy</button>
+        </div>
+        <div class="vlsi-code-pre"><span class="cm">// Memory with hex addressing</span>
+<span class="kw">module</span> <span class="mod">mem_block</span> (
+  <span class="io">input</span>  [<span class="num">7</span>:<span class="num">0</span>] addr,  <span class="cm">// 0x00 – 0xFF</span>
+  <span class="io">output</span> [<span class="num">7</span>:<span class="num">0</span>] data
+);
+  <span class="kw">reg</span> [<span class="num">7</span>:<span class="num">0</span>] mem [<span class="num">0</span>:<span class="num">255</span>];
+  
+  <span class="kw">initial</span> <span class="kw">begin</span>
+    mem[<span class="num">8'hFF</span>] = <span class="num">8'hAB</span>; <span class="cm">// hex = readable!</span>
+    mem[<span class="num">8'h00</span>] = <span class="num">8'h00</span>; <span class="cm">// base address</span>
+  <span class="kw">end</span>
+  <span class="kw">assign</span> data = mem[addr];
+<span class="kw">endmodule</span></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══ OUTCOMES ═══ -->
+<section class="out-section" id="outcomes">
+  <div class="container">
+    <div class="sec-head center reveal">
+      <div class="sec-tag">06 — Outcomes</div>
+      <h2 class="sec-title">What You'll Learn</h2>
+      <p class="sec-sub">Completing this project gives you a real, working foundation for every Digital Electronics and VLSI topic that follows.</p>
+    </div>
+    <div class="out-grid">
+      <div class="out-card reveal">
+        <div class="out-num">01</div>
+        <div class="out-body">
+          <h4>Number System Fluency</h4>
+          <p>Convert between Decimal, Binary, and Hexadecimal confidently — in your head and on paper — the way chip designers do every day.</p>
+        </div>
+      </div>
+      <div class="out-card reveal">
+        <div class="out-num">02</div>
+        <div class="out-body">
+          <h4>Transistor-to-Bit Connection</h4>
+          <p>Understand <em>why</em> binary exists — the link between transistor physics, voltage levels, and the 0s and 1s in digital logic.</p>
+        </div>
+      </div>
+      <div class="out-card reveal">
+        <div class="out-num">03</div>
+        <div class="out-body">
+          <h4>Bit-Weight Arithmetic</h4>
+          <p>Master positional notation: know that bit 7 = 2⁷ = 128 and be able to mentally decode any 8-bit binary value.</p>
+        </div>
+      </div>
+      <div class="out-card reveal">
+        <div class="out-num">04</div>
+        <div class="out-body">
+          <h4>Hex ↔ Binary Shortcuts</h4>
+          <p>Recognize that 1 hex digit = 4 bits and instantly group binary strings into nibbles for fast reading and debugging.</p>
+        </div>
+      </div>
+      <div class="out-card reveal">
+        <div class="out-num">05</div>
+        <div class="out-body">
+          <h4>Verilog Literals</h4>
+          <p>Write correct Verilog number literals — <code style="color:var(--green);font-family:'Share Tech Mono',monospace">8'b1010_1111</code>, <code style="color:var(--amber);font-family:'Share Tech Mono',monospace">8'hAF</code> — essential for real hardware description.</p>
+        </div>
+      </div>
+      <div class="out-card reveal">
+        <div class="out-num">06</div>
+        <div class="out-body">
+          <h4>VLSI Context</h4>
+          <p>Understand how memory addresses, register widths, and bus values are all expressed using the number systems you've just learned.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ FOOTER ═══ -->
+<footer>
+  <div>VLSI Mini Project &nbsp;·&nbsp; <span>Number System Converter</span> &nbsp;·&nbsp; Digital Electronics Foundation</div>
+  <div style="margin-top:0.5rem; opacity:0.4;">DEC ↔ BIN ↔ HEX &nbsp;·&nbsp; 0 and 1 are all you need 🔲</div>
+</footer>
+
+<script>
+/* ════════════════════════ THEME ════════════════════════ */
+const themeBtn = document.getElementById('themeToggle');
+themeBtn.addEventListener('click', () => {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
+  themeBtn.textContent = dark ? '🌙' : '☀️';
+});
+
+/* ════════════════════════ SCROLL REVEAL ════════════════ */
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); }});
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach((el, i) => {
+  el.style.transitionDelay = `${(i % 5) * 0.08}s`;
+  obs.observe(el);
+});
+
+/* ════════════════════════ CONVERTER TABS ════════════════ */
+function switchConv(id, btn) {
+  document.querySelectorAll('.conv-tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.conv-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('panel-' + id).classList.add('active');
+}
+
+/* ════════════════════════ COPY HELPERS ═════════════════ */
+function copyOut(id, btn) {
+  const val = document.getElementById(id).textContent;
+  if (val === '—' || val === '') return;
+  navigator.clipboard.writeText(val).then(() => {
+    btn.textContent = '✓ Copied'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '⎘ Copy'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+function copyCode(btn) {
+  const pre = btn.closest('.vlsi-code-box').querySelector('.vlsi-code-pre');
+  navigator.clipboard.writeText(pre.innerText).then(() => {
+    btn.textContent = '✓ Copied'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '⎘ Copy'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+/* ════════════════════════ STEPS TOGGLE ═════════════════ */
+function toggleSteps(btn) {
+  btn.classList.toggle('open');
+  const body = btn.nextElementSibling;
+  body.classList.toggle('open');
+}
+
+/* ════════════════════════ CONVERTERS ═══════════════════ */
+function setOutput(id, val) {
+  const el = document.getElementById('out-' + id);
+  el.style.opacity = '0';
+  el.style.transform = 'translateY(4px)';
+  setTimeout(() => {
+    el.textContent = val;
+    el.style.transition = 'opacity .25s, transform .25s';
+    el.style.opacity = '1'; el.style.transform = 'translateY(0)';
+  }, 80);
+}
+function setErr(id, msg) {
+  const el = document.getElementById('err-' + id);
+  el.textContent = msg;
+  const inp = document.getElementById('in-' + id);
+  inp.classList.toggle('error', !!msg);
+}
+
+/* DEC → BIN */
+function convert_d2b(val) {
+  if (!/^\d+$/.test(val)) return { err: 'Only digits 0–9 allowed' };
+  const n = parseInt(val, 10);
+  if (n > 4294967295) return { err: 'Max value: 4294967295' };
+  const bin = n.toString(2);
+  // Generate steps
+  const steps = [];
+  let rem = n, idx = 0;
+  steps.push({ n: '—', text: `Start with ${n}. Repeatedly divide by 2 and collect remainders (read bottom to top).` });
+  let tmp = n;
+  while (tmp > 0) {
+    const q = Math.floor(tmp / 2), r = tmp % 2;
+    steps.push({ n: idx + 1, text: `${tmp} ÷ 2 = ${q} remainder <strong style="color:var(--green)">${r}</strong>` });
+    tmp = q; idx++;
+  }
+  steps.push({ n: '✓', text: `Read remainders bottom → top: <strong style="color:var(--green)">${bin}</strong>` });
+  return { result: bin, steps };
+}
+
+/* BIN → DEC */
+function convert_b2d(val) {
+  if (!/^[01]+$/.test(val)) return { err: 'Only 0 and 1 allowed' };
+  if (val.length > 32) return { err: 'Max 32 bits' };
+  const n = parseInt(val, 2);
+  const bits = val.split('').reverse();
+  const steps = [{ n: '—', text: 'Multiply each bit by its positional power of 2, then sum.' }];
+  let parts = [];
+  bits.forEach((b, i) => {
+    if (b === '1') {
+      parts.push(`1×2<sup>${i}</sup> = ${Math.pow(2,i)}`);
+      steps.push({ n: i, text: `Bit position ${i}: <strong style="color:var(--green)">${b}</strong> × 2<sup>${i}</sup> = <strong>${Math.pow(2,i)}</strong>` });
+    } else {
+      steps.push({ n: i, text: `Bit position ${i}: ${b} × 2<sup>${i}</sup> = 0` });
+    }
+  });
+  steps.push({ n: '✓', text: `Sum of all 1-bit contributions = <strong style="color:var(--green)">${n}</strong>` });
+  return { result: n.toString(), steps };
+}
+
+/* DEC → HEX */
+function convert_d2h(val) {
+  if (!/^\d+$/.test(val)) return { err: 'Only digits 0–9 allowed' };
+  const n = parseInt(val, 10);
+  if (n > 4294967295) return { err: 'Max value: 4294967295' };
+  const hex = n.toString(16).toUpperCase();
+  const steps = [{ n: '—', text: `Divide ${n} by 16 repeatedly. Map remainders 10–15 → A–F.` }];
+  const hexMap = { 10:'A',11:'B',12:'C',13:'D',14:'E',15:'F' };
+  let tmp = n, idx = 1;
+  while (tmp > 0) {
+    const q = Math.floor(tmp / 16), r = tmp % 16;
+    const rStr = r > 9 ? `${r} → <strong style="color:var(--amber)">${hexMap[r]}</strong>` : `<strong style="color:var(--amber)">${r}</strong>`;
+    steps.push({ n: idx++, text: `${tmp} ÷ 16 = ${q} remainder ${rStr}` });
+    tmp = q;
+  }
+  steps.push({ n: '✓', text: `Read remainders bottom → top: <strong style="color:var(--amber)">0x${hex}</strong>` });
+  return { result: '0x' + hex, steps };
+}
+
+/* HEX → DEC */
+function convert_h2d(val) {
+  const clean = val.replace(/^0x/i, '').toUpperCase();
+  if (!/^[0-9A-F]+$/.test(clean)) return { err: 'Valid hex digits: 0–9, A–F' };
+  if (clean.length > 8) return { err: 'Max 8 hex digits' };
+  const n = parseInt(clean, 16);
+  const steps = [{ n: '—', text: `Multiply each hex digit by its positional power of 16, then sum.` }];
+  const digits = clean.split('').reverse();
+  digits.forEach((d, i) => {
+    const dv = parseInt(d, 16);
+    steps.push({ n: i, text: `Position ${i}: <strong style="color:var(--blue)">${d}</strong> (=${dv}) × 16<sup>${i}</sup> = <strong>${dv * Math.pow(16,i)}</strong>` });
+  });
+  steps.push({ n: '✓', text: `Sum of all positions = <strong style="color:var(--green)">${n}</strong>` });
+  return { result: n.toString(), steps };
+}
+
+const converters = { d2b: convert_d2b, b2d: convert_b2d, d2h: convert_d2h, h2d: convert_h2d };
+
+function convert(id) {
+  const val = document.getElementById('in-' + id).value.trim();
+  const stepsEl = document.getElementById('steps-' + id);
+  if (!val) { setOutput(id, '—'); setErr(id, ''); if (stepsEl) stepsEl.innerHTML = ''; return; }
+  const res = converters[id](val);
+  if (res.err) { setErr(id, '⚠ ' + res.err); setOutput(id, '—'); if (stepsEl) stepsEl.innerHTML = ''; return; }
+  setErr(id, '');
+  setOutput(id, res.result);
+  // Populate steps
+  if (stepsEl && res.steps) {
+    stepsEl.innerHTML = res.steps.map(s =>
+      `<div class="step-row"><span class="step-num">${s.n}</span><span>${s.text}</span></div>`
+    ).join('');
+  }
+}
+
+/* ════════════════════════ BIT VISUALIZER ════════════════ */
+function updateViz() {
+  const raw = document.getElementById('vizInput').value;
+  const n = parseInt(raw, 10);
+  const container = document.getElementById('bitsContainer');
+  const eqEl = document.getElementById('bitsEq');
+  const grpEl = document.getElementById('bitGroups');
+
+  if (isNaN(n) || n < 0 || n > 255) {
+    container.innerHTML = '<span style="color:var(--muted);font-family:\'Share Tech Mono\',monospace;font-size:0.85rem;">Enter 0 – 255</span>';
+    eqEl.innerHTML = ''; grpEl.innerHTML = ''; return;
+  }
+
+  const bin8 = n.toString(2).padStart(8, '0');
+  container.innerHTML = '';
+
+  bin8.split('').forEach((bit, i) => {
+    const pos = 7 - i;
+    const box = document.createElement('div');
+    box.className = 'bit-box';
+    box.innerHTML = `
+      <div class="bit-cell ${bit === '1' ? 'on' : ''}">${bit}</div>
+      <div class="bit-pos">
+        <span class="bit-power">2<sup>${pos}</sup></span><br>${Math.pow(2,pos)}
+      </div>`;
+    container.appendChild(box);
+  });
+
+  // Equation
+  const parts = bin8.split('').map((b,i) => b === '1' ? `${b}×2<sup>${7-i}</sup>` : null).filter(Boolean);
+  eqEl.innerHTML = `
+    <span class="num-highlight">${n}</span> 
+    <span style="color:var(--muted)"> = ${parts.join(' + ')} = </span>
+    <span style="color:var(--amber);font-family:'Share Tech Mono',monospace">${bin8.slice(0,4)} ${bin8.slice(4)}</span>`;
+
+  // Bit groups
+  const hi = parseInt(bin8.slice(0,4), 2);
+  const lo = parseInt(bin8.slice(4), 2);
+  grpEl.innerHTML = `
+    <div class="bit-group-item">
+      <div class="bit-group-label">Decimal</div>
+      <div class="bit-group-val grn">${n}</div>
+    </div>
+    <div class="bit-group-item">
+      <div class="bit-group-label">Binary</div>
+      <div class="bit-group-val grn">${bin8}</div>
+    </div>
+    <div class="bit-group-item">
+      <div class="bit-group-label">Hexadecimal</div>
+      <div class="bit-group-val amb">0x${n.toString(16).toUpperCase().padStart(2,'0')}</div>
+    </div>
+    <div class="bit-group-item">
+      <div class="bit-group-label">High Nibble</div>
+      <div class="bit-group-val blu">${bin8.slice(0,4)} = ${hi}</div>
+    </div>
+    <div class="bit-group-item">
+      <div class="bit-group-label">Low Nibble</div>
+      <div class="bit-group-val blu">${bin8.slice(4)} = ${lo}</div>
+    </div>`;
+}
+
+// Init
+updateViz();
+</script>
+</body>
+</html>
